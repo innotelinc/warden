@@ -287,6 +287,57 @@ describe('the listing workflow writes the review contact', () => {
 })
 
 /**
+ * The attach runs after the dry run has already returned, so a dispatch with
+ * both ended at that return with status 0: a green run whose build was never
+ * attached, which is the one outcome the person who dispatched it cannot see.
+ */
+describe('the listing workflow refuses a dry run that asks for an attach', () => {
+  const script = read('scripts/ios-fill-listing.py')
+
+  it('fails instead of reporting an attach it did not make', () => {
+    expect(script).toContain('cannot be combined with a dry run')
+    expect(script).toContain('if args.attach_build and dry_run:')
+    // Before the return that skips every write, not after it.
+    expect(script.indexOf('if args.attach_build and dry_run:')).toBeLessThan(
+      script.indexOf('    if dry_run:')
+    )
+  })
+
+  it('says which switch to change', () => {
+    expect(script).toContain('dry_run: false')
+  })
+})
+
+/**
+ * The release option decides what happens the moment App Review accepts the
+ * version, and nothing wrote it: 1.0 would have shipped on App Store Connect's
+ * default rather than an option anyone chose. It is a reviewed value now, and
+ * the check reports it beside the fields Apple refuses a submission for.
+ */
+describe('the release option is chosen in the repository and reported', () => {
+  const script = read('scripts/ios-fill-listing.py')
+  const status = read('scripts/ios-build-status.py')
+  const listing = JSON.parse(read('mobile/store/ios/listing.json'))
+
+  it('holds the option in the listing file', () => {
+    expect(listing.releaseType).toBe('AFTER_APPROVAL')
+  })
+
+  it('writes it on the version record with the copyright', () => {
+    expect(script).toContain('releaseType')
+    expect(script).toContain('earliestReleaseDate')
+    expect(script).toContain('version_writes')
+  })
+
+  it('reports it as a gap when the version holds none', () => {
+    expect(status).toContain('"release setting"')
+    expect(status).toContain('AFTER_APPROVAL')
+    expect(status).toContain('PENDING_DEVELOPER_RELEASE')
+    expect(status).toContain('releaseType')
+  })
+})
+
+/**
  * App Distribution installs an ad hoc build, not an App Store one, so it cannot
  * reuse the ipa the TestFlight export produces — and on a tag that export writes
  * nothing at all. A separate ad hoc export is the only thing that can be

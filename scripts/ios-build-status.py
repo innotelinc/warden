@@ -75,6 +75,30 @@ def utc(value: str) -> str:
         return value
 
 
+# How a version leaves review, as the API names it. The option is not cosmetic:
+# AFTER_APPROVAL goes to the store when App Review accepts the version, MANUAL
+# waits in PENDING_DEVELOPER_RELEASE until somebody presses Release, and SCHEDULED
+# waits for its earliest date. A version with no option set is released on
+# whatever App Store Connect defaults to — which is the state the 1.0 submission
+# was in, since nothing in this repository had ever written the field.
+RELEASE_TYPES = ("MANUAL", "AFTER_APPROVAL", "SCHEDULED")
+
+
+def release_meaning(release: str, earliest: str = "") -> str:
+    """The release option as the sentence it means to somebody waiting for it."""
+    if release == "AFTER_APPROVAL":
+        return "automatic, when App Review approves it"
+    if release == "MANUAL":
+        return "manual — it waits in Pending Developer Release until somebody releases it"
+    if release == "SCHEDULED":
+        return (
+            f"automatic, no earlier than {utc(earliest)}"
+            if earliest
+            else "automatic, no earlier than the date on the version"
+        )
+    return f"not a release option Apple knows ({release or 'empty'})"
+
+
 def b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
@@ -590,6 +614,9 @@ def newest_version(bearer: str, app: str) -> dict:
         # The copyright line shown on the product page. App Store Connect refuses
         # the submission without it, and it is not one of the localized fields.
         "copyright": (version["attributes"].get("copyright") or "").strip(),
+        # How the version leaves review once App Review accepts it.
+        "release": (version["attributes"].get("releaseType") or "").strip(),
+        "earliest": (version["attributes"].get("earliestReleaseDate") or "").strip(),
         "build": first("builds"),
         "review": first("appStoreReviewDetails"),
         "localizations": [item for item in included if item.get("type") == "appStoreVersionLocalizations"],
@@ -886,6 +913,33 @@ def submission_report(bearer: str, app: str) -> int:
             or "empty — Apple refuses the submission without the copyright line",
         )
     )
+
+    # The fifth field nothing had ever set: the version is released on whatever
+    # App Store Connect defaults to unless the option is chosen. That is a
+    # decision, so it is reported rather than passed — and it is reported by
+    # reading Apple, because the submit is worth nothing if the release that
+    # follows it is not the one that was reviewed.
+    release = version.get("release") or ""
+    earliest = version.get("earliest") or ""
+    if release not in RELEASE_TYPES:
+        rows.append(
+            (
+                "release setting",
+                False,
+                "not set — App Store Connect releases it on its own default instead of "
+                "the option reviewed; set releaseType in listing.json",
+            )
+        )
+    elif release == "SCHEDULED" and not earliest:
+        rows.append(
+            (
+                "release setting",
+                False,
+                "scheduled, but the version holds no earliest release date",
+            )
+        )
+    else:
+        rows.append(("release setting", True, release_meaning(release, earliest)))
 
     review = (version["review"] or {}).get("attributes") or {}
     rows.append(("review notes", bool(review.get("notes")), (review.get("notes") or "empty")[:40]))
