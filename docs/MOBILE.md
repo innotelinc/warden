@@ -795,6 +795,80 @@ app and no per-tab store. Blocking ships now, so it is no longer on that list �
 (`ITSAppUsesNonExemptEncryption = false`), so selecting a build does not stop for
 the encryption questionnaire.
 
+**After the submit — the states, and what a rejection costs.** A green submit run
+is the start of the wait, not the end of it. The step prints the state the
+version ended in and the submission id, and both go to the run's summary; that
+id is the submission every later step reuses, so it is worth keeping.
+
+| Version state | What it means | What to do |
+|---|---|---|
+| `WAITING_FOR_REVIEW` | Received; no reviewer has opened it | Wait. The version page is locked: **iOS listing** is refused and screenshots cannot be changed |
+| `IN_REVIEW` | A reviewer is in the app | Nothing from here. App Review writes to the Resolution Center, which has no API |
+| `PENDING_DEVELOPER_RELEASE` | Approved, but the version was set to **manual** release | Should not happen — `releaseType` is `AFTER_APPROVAL`. If it appears, the option was changed in the console; press Release in App Store Connect |
+| `PENDING_APPLE_RELEASE`, `PROCESSING_FOR_DISTRIBUTION` | Approved and being processed | Nothing. Apple says the version appears within 24 hours |
+| `READY_FOR_SALE` | Live on the store | Confirm the product page, then stop using the submission check |
+| `REJECTED`, `METADATA_REJECTED` | App Review declined; the submission is `UNRESOLVED_ISSUES` | The rejection steps below |
+| `DEVELOPER_REJECTED` | The submission was pulled from review | Resubmit when the change is ready; the same submission is reused |
+
+Poll the state with **iOS build status** and `submission=true` — not with
+`submit_for_review`, whose gate refuses any state but `PREPARE_FOR_SUBMISSION`
+and so stops on a live submission with "App Review already has it": the right
+answer, but not a status report. Once 1.0 is `READY_FOR_SALE` the check starts
+reporting a gap for What's New on that read-only page (a first version has none;
+a released one is expected to have some). That is the check reaching the end of
+its job, not a regression — after release the version's state, not the table, is
+the answer, and the next version starts the table over.
+
+*A rejection is a state, not a dead end.* Read the message in App Store Connect
+→ **App Review** first: it names the guideline and which side the fix is on, and
+that decides everything after it.
+
+- **Metadata** — name, screenshots, description, keywords, URLs, review notes.
+  Apple accepts the same build back after a metadata fix. Change
+  `listing.json`, run **iOS listing** with `dry_run=false`, then resubmit. No
+  build number is spent.
+- **Binary** — a crash, a frozen screen, behaviour the reviewer could not find.
+  Upload a new build (`Mobile (iOS)` with `upload_to_testflight`), confirm it is
+  `VALID`, attach it with **iOS listing** and `dry_run=false`,
+  `attach_build=<n>`, then resubmit. The `build attached` row will read `GAP`
+  until the attach lands, which is the point of comparing with the newest
+  `VALID` build.
+- **Neither** — if the reviewer read the app wrong, reply in the Resolution
+  Center with the evidence instead of resubmitting: a resubmission starts a new
+  review, and App Review can no longer answer the earlier message. Expect an
+  answer, not approval, from a reply.
+
+The mechanics, in order:
+
+1. The fix goes into 1.0, not a 1.0.1. Apple will not create the next version
+   while the current one has not reached `READY_FOR_SALE`, so a rejected 1.0 is
+   edited and resubmitted on its own page.
+2. Reply or not in App Store Connect → the unresolved-issues link → **Reply to
+   App Review** (Account Holder, Admin or App Manager). Nothing in this
+   repository reads that message and nothing replies to it: the App Store
+   Connect API serves no Resolution Center endpoint.
+3. Re-run **iOS build status** with `submission=true` until it reports zero
+   gaps — a fresh build attached, the listing written, the review contact still
+   there.
+4. Submit again with `submit_for_review=true` and `submit_dry_run=false`.
+   `scripts/ios-submit-for-review.py` looks for the submission Apple left open in
+   `UNRESOLVED_ISSUES`, prints the items it is holding, adds the version back if
+   it is missing and sends the same submission — opening a second one is refused
+   with a 409, and reusing the open one is why a rejection does not need a
+   special path.
+5. If the fix changed an answer rather than a string, change the record with it:
+   an App Privacy rejection means the questionnaire in the website and
+   `appPrivacy` in `listing.json` both move, or the repository claims something
+   Apple refused.
+
+What not to do: upload a build for a metadata-only rejection (a number spent for
+nothing); drop the rejected item from the submission to get it moving (that
+submits without the version, so there is nothing to release); run the submit
+while the version is still `REJECTED` or `WAITING_FOR_REVIEW` (the gate refuses,
+correctly, because the state has to be `PREPARE_FOR_SUBMISSION` first); or appeal
+to the App Review Board and resubmit at once — a resubmission closes the open
+appeal.
+
 ## Store metadata
 
 `mobile/store/android/listing.json` and `mobile/store/ios/listing.json` hold the
