@@ -10,7 +10,7 @@ name: iOS build status
 # Reads the same four repository secrets as Mobile (iOS).
 #
 #   gh workflow run ios-build-status.yml
-#   gh workflow run ios-build-status.yml -f wait_minutes=20 -f build_version=0.2.4
+#   gh workflow run ios-build-status.yml -f wait_minutes=20 -f build_version=1.0
 #
 # `submit_for_review` is the one input that changes what a reviewer sees: it
 # sends `submit_version` to App Review through the review-submission API, and
@@ -28,7 +28,7 @@ on:
         type: number
         default: 0
       build_version:
-        description: Only report this marketing version, e.g. 0.2.4
+        description: Only report this marketing version, e.g. 1.0
         type: string
         default: ''
       build_number:
