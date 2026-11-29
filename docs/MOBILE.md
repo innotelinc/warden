@@ -375,7 +375,7 @@ with `web/landing/privacy.html` as the policy URL.
    external testing and the App Store do.
 6. On the phone, install **TestFlight** from the App Store, sign in with the
    Apple ID that is a tester on the group, open WARDEN and tap **Install**. The
-   build is listed as `1.0 (48)` — the number in brackets is the build number.
+   build is listed as `1.0 (49)` — the number in brackets is the build number.
    Nothing appears under another Apple ID, and the iPhone must run at least the
    deployment target of 15.0.
 7. When the binary is final, attach the build to the App Store version, fill in
@@ -391,9 +391,9 @@ status** asks Apple what actually became of it:
 gh workflow run ios-build-status.yml                      # report once
 gh workflow run ios-build-status.yml -f wait_minutes=20   # poll until settled
 gh workflow run ios-build-status.yml -f build_version=1.0
-gh workflow run ios-build-status.yml -f build_number=48   # follow one build
-gh workflow run ios-build-status.yml -f build_number=48 -f groups=true
-gh workflow run ios-build-status.yml -f build_number=48 -f add_build_to_group=Dev
+gh workflow run ios-build-status.yml -f build_number=49   # follow one build
+gh workflow run ios-build-status.yml -f build_number=49 -f groups=true
+gh workflow run ios-build-status.yml -f build_number=49 -f add_build_to_group=Dev
 ```
 
 `groups=true` also reports every TestFlight group: whether it is internal or
@@ -654,7 +654,7 @@ item step is the proof that it took.
 | Privacy Policy URL | `https://innotelinc.github.io/warden/privacy.html` | required |
 | Copyright | `Denovo Credit Corporation` — the holder line, from `listing.json` | required |
 | What's New | blank for 1.0 — it is the first version | 4,000 |
-| Build | `1.0 (48)` — attached, the newest `VALID` build | — |
+| Build | `1.0 (49)` — attached, the newest `VALID` build | — |
 | Sign-in required | **No** — no demo account to supply | — |
 | Review notes | from `listing.json` | 4,000 |
 
