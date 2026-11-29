@@ -280,6 +280,22 @@ describe('the submission check refuses a version it cannot vouch for', () => {
     expect(script).toContain('(set {variable})')
   })
 
+  /**
+   * App Privacy is the one field the API cannot report, so the row is the only
+   * place the gate can say what was reviewed. Leaving it as "not reported" and
+   * nothing else hides the answer the repository holds from the reader who is
+   * deciding whether to submit.
+   */
+  it('shows the recorded App Privacy answer beside the unverifiable row', () => {
+    expect(script).toContain('def reviewed_privacy')
+    expect(script).toContain('listing.json records')
+    expect(script).toContain('"DATA_NOT_COLLECTED": "Data Not Collected"')
+    // Appended to the row after privacy() could not read it, not instead of it.
+    expect(script.indexOf('listing.json records')).toBeGreaterThan(
+      script.indexOf('answered, detail = privacy(bearer, app)')
+    )
+  })
+
   it('compares the attached build with the newest VALID one', () => {
     expect(script).toContain('def newest_valid_build')
     expect(script).toContain('"state"] == "VALID"')
