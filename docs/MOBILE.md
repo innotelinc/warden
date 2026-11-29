@@ -375,7 +375,7 @@ with `web/landing/privacy.html` as the policy URL.
    external testing and the App Store do.
 6. On the phone, install **TestFlight** from the App Store, sign in with the
    Apple ID that is a tester on the group, open WARDEN and tap **Install**. The
-   build is listed as `0.2.4 (10)` — the number in brackets is the build number.
+   build is listed as `1.0 (48)` — the number in brackets is the build number.
    Nothing appears under another Apple ID, and the iPhone must run at least the
    deployment target of 15.0.
 7. When the binary is final, attach the build to the App Store version, fill in
@@ -390,10 +390,10 @@ status** asks Apple what actually became of it:
 ```
 gh workflow run ios-build-status.yml                      # report once
 gh workflow run ios-build-status.yml -f wait_minutes=20   # poll until settled
-gh workflow run ios-build-status.yml -f build_version=0.2.4
-gh workflow run ios-build-status.yml -f build_number=10   # follow one build
-gh workflow run ios-build-status.yml -f build_number=10 -f groups=true
-gh workflow run ios-build-status.yml -f build_number=10 -f add_build_to_group=Dev
+gh workflow run ios-build-status.yml -f build_version=1.0
+gh workflow run ios-build-status.yml -f build_number=48   # follow one build
+gh workflow run ios-build-status.yml -f build_number=48 -f groups=true
+gh workflow run ios-build-status.yml -f build_number=48 -f add_build_to_group=Dev
 ```
 
 `groups=true` also reports every TestFlight group: whether it is internal or
