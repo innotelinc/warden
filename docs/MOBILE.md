@@ -503,8 +503,9 @@ exactly as it is; half set, the run stops instead of writing a record App Review
 cannot use.
 
 It reports every field of the newest iOS version page (description, keywords,
-URLs, promotional text, what's new, and the release option — `GAP` when the
-version holds none), the screenshots per display size, the app
+URLs, promotional text, what's new, and the release option — compared with
+`releaseType` in `listing.json`, so a version on a different option reads `GAP`
+rather than `ok`), the screenshots per display size, the app
 information (name, subtitle, privacy policy URL, primary category), the age
 rating, whether the attached build is the **newest `VALID`** one rather than
 merely some build, and whether the review contact holds a name, a phone **and**
