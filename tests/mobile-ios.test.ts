@@ -138,6 +138,62 @@ describe('iOS project', () => {
  * the run builds against the old SDK and without the second it finds out ten
  * minutes later.
  */
+/**
+ * The App Privacy questionnaire has no API — Apple serves no read-back
+ * (`/v1/appDataUsages` answers 404) — so what was published lives only in App
+ * Store Connect unless it is written down. It is recorded in `listing.json`,
+ * sourced from the two artifacts that make the same claim, and this holds the
+ * three to each other: a manifest or a policy page that changes alone is
+ * exactly how a published answer goes stale without anyone noticing.
+ */
+describe('the App Privacy answers are recorded with their sources', () => {
+  const listing = JSON.parse(read('mobile/store/ios/listing.json')) as {
+    appPrivacy: {
+      answer: string
+      tracking: boolean
+      declaredTypes: string[]
+      questionnaire: { collectsData: string; dataTypes: string }
+      reasoning: string
+      sources: { bundle: string; policy: string }
+      publishing: string
+    }
+  }
+  const privacy = listing.appPrivacy
+  const manifest = read(`${PRODUCT}/PrivacyInfo.xcprivacy`)
+  const policy = read('web/landing/privacy.html')
+
+  it('records Data Not Collected, with nothing declared', () => {
+    expect(privacy.answer).toBe('DATA_NOT_COLLECTED')
+    expect(privacy.tracking).toBe(false)
+    expect(privacy.declaredTypes).toEqual([])
+    expect(privacy.questionnaire.collectsData).toContain('do not collect data')
+    expect(privacy.questionnaire.dataTypes).toContain('None')
+  })
+
+  it('matches the bundle manifest it names as a source', () => {
+    expect(privacy.sources.bundle).toContain('PrivacyInfo.xcprivacy')
+    expect(manifest).toMatch(/<key>NSPrivacyTracking<\/key>\s*<false\/>/)
+    expect(manifest).toMatch(/<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/)
+    expect(manifest).toContain('NSPrivacyAccessedAPICategoryUserDefaults')
+  })
+
+  it('matches the policy page it names as a source', () => {
+    expect(privacy.sources.policy).toContain('privacy.html')
+    expect(policy).toContain('collects nothing')
+    expect(policy).toContain('no browsing history')
+  })
+
+  /**
+   * The one fact a reader cannot get from the repository: the answers are only
+   * live once they are published, and nothing can read them back to prove it.
+   */
+  it('says the answers must be published, and that nothing reads them back', () => {
+    expect(privacy.publishing).toContain('Publish')
+    expect(privacy.publishing).toContain('STATE_ERROR.APP_DATA_USAGES_REQUIRED')
+    expect(privacy.publishing).toContain('/v1/appDataUsages')
+  })
+})
+
 describe('iOS workflow', () => {
   const workflow = read('.github/workflows/mobile-ios.yml')
 
