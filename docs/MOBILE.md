@@ -640,6 +640,14 @@ only if the app or an SDK actually logs or uploads visited URLs. It does not.
 `App/PrivacyInfo.xcprivacy` states the same inside the bundle, and Capacitor
 ships its own manifest, so the listed-SDK expectation is met.
 
+The answers are recorded in `mobile/store/ios/listing.json` under `appPrivacy`:
+the answer, the tracking answer, the data types (none), the reasoning, and the
+bundle manifest and policy page as its sources. That record is what makes the
+published questionnaire reviewable at all — Apple serves no read-back for it —
+and a test holds the three to each other, so a manifest that started declaring a
+data type, or a policy page that stopped saying the app collects nothing, fails
+against the record instead of shipping past it.
+
 No workflow writes this one, so the click path is here in full: App Store
 Connect → **My Apps** → **WARDEN Privacy Browser** → **App Privacy** in the
 sidebar → **Get Started** (**Edit**, on an app whose questionnaire was opened
@@ -791,8 +799,10 @@ the encryption questionnaire.
 
 `mobile/store/android/listing.json` and `mobile/store/ios/listing.json` hold the
 text that goes into both consoles: titles, descriptions, category, contact and
-privacy URLs, data-safety answers, rating expectations and review notes. Copy
-them in verbatim so the two listings and this repository agree.
+privacy URLs, data-safety answers, rating expectations and review notes, plus
+the iOS App Privacy questionnaire (answered by hand in the console, recorded
+here with its reasoning because no API writes or reads it). Copy them in
+verbatim so the two listings and this repository agree.
 
 Both listings are titled `WARDEN Privacy Browser`, and both descriptions open
 with that name. The App Store record holds that title because `WARDEN Mobile` is

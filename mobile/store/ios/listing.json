@@ -14,6 +14,22 @@
   "releaseType": "AFTER_APPROVAL",
   "contentRights": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
   "price": "free",
+  "appPrivacy": {
+    "answer": "DATA_NOT_COLLECTED",
+    "tracking": false,
+    "declaredTypes": [],
+    "questionnaire": {
+      "collectsData": "No, we do not collect data from this app",
+      "dataTypes": "None — no data type is selected anywhere in the questionnaire",
+      "thirdPartySdks": "None — Capacitor's own PrivacyInfo.xcprivacy is the only SDK manifest in the bundle"
+    },
+    "reasoning": "Nothing the app handles leaves the device: there is no account, no analytics or advertising SDK, no crash reporter, no advertising identifier and no server-side profile. Mobile keeps only the app's own preferences — there is no browsing history, no cookie jar and no shared session, and the browser surface is discarded when it closes. Apple counts data as collected when it is transmitted off the device or kept beyond what the app needs to run, so browsing the open web is not a declaration on its own; only an app or SDK that logged or uploaded visited URLs would make one.",
+    "sources": {
+      "bundle": "mobile/ios/App/App/PrivacyInfo.xcprivacy — NSPrivacyTracking false, no tracking domains, NSPrivacyCollectedDataTypes empty; CA92.1 and C617.1 cover UserDefaults and file timestamps, both local to the app",
+      "policy": "https://innotelinc.github.io/warden/privacy.html — 'WARDEN collects nothing. There is no account, no analytics SDK, no crash reporter, no advertising identifier and no server-side profile.'"
+    },
+    "publishing": "Answered and published in App Store Connect -> App Privacy: 'No, we do not collect data from this app', then Publish. Saving alone is refused at submission with STATE_ERROR.APP_DATA_USAGES_REQUIRED, so the answers have to be published, and no API serves them back (/v1/appDataUsages answers 404): the live submit passing the review-submission item step is what proves the published answers are these."
+  },
   "description": "WARDEN Privacy Browser is a privacy-first browser for security and network administrators, and the mobile companion to WARDEN for Windows.\n\nIt is a browser, not a launcher. Pages render in the app's own engine, with WARDEN's address bar, back, forward, reload and a progress line above them — not another app's screen. Requests to known ad and tracker hosts are refused before they leave the app, and the empty slot a blocked ad leaves behind is removed so the page closes up.\n\nWHAT IT DOES\n• A real browser surface: the page and its chrome belong to the app, so the address you typed is not handed to a browser you do not control.\n• Ad and tracker blocking: ad and tracker hosts are blocked at the request level, and the cosmetic pass removes the containers a blocked ad leaves behind.\n• The session is not kept: cookies, web storage and cache are cleared when the browser closes. No history, no profile, no account.\n• No third-party cookies: a page keeps its own session cookie so a login still works, and nothing follows the reader between sites.\n• Ships no analytics, crash-reporting or advertising SDKs, and requests no camera, microphone or location access.\n\nWHAT IT DOES NOT DO YET\n• It does not encrypt DNS, and it does not isolate tabs: DNS over HTTPS and per-tab isolation are planned in the public repository, and the app says so on its own screen rather than implying otherwise.\n• Scry reads the page in front of you — its stack, the third parties it called, the trackers that got through, its forms and endpoints — and holds the report on the screen, not on the device.\n• Services opens the chat apps in the same WARDEN browser with a sign-in that survives between opens; Mail does the same for your mail provider's web client.\n• There is no account, no purchase, no subscription and nothing to configure before the first page loads.\n\nWHO IT IS FOR\nAdministrators who want a small, auditable browser on a phone that asks for no permissions and phones home to nobody.\n\nPRIVACY\nData collected: none. Full policy: https://innotelinc.github.io/warden/privacy.html",
   "whatsNew": "",
   "ageRating": {
