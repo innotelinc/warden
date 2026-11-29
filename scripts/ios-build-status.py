@@ -49,9 +49,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE_ID = "us.innotel.warden"
+
+HERE = Path(__file__).resolve().parent
+# The reviewed listing copy, read here so a field can be compared with it rather
+# than only reported as Apple holds it.
+LISTING = HERE.parent / "mobile/store/ios/listing.json"
 
 # What each state means to somebody waiting for a tester to install it.
 MEANING = {
@@ -783,6 +789,27 @@ def price(bearer: str, app: str) -> tuple[bool, str]:
     return True, f"{len(rows)} price(s) from {base}"
 
 
+def reviewed_release() -> tuple[str, str]:
+    """The release option `listing.json` asks for, and its earliest date.
+
+    Reading it here is the difference between a report and a check: a row that
+    restates whatever App Store Connect holds reads green whether or not anyone
+    chose that option, so it could not catch the version shipping on a default.
+
+    An unreadable file returns empty strings rather than raising — the caller
+    reports that as a gap beside the rest of the table instead of losing every
+    other row to a stack trace.
+    """
+    try:
+        copy = json.loads(LISTING.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "", ""
+    return (
+        (copy.get("releaseType") or "").strip(),
+        (copy.get("earliestReleaseDate") or "").strip(),
+    )
+
+
 def submission_report(bearer: str, app: str) -> int:
     version = newest_version(bearer, app)
     info = app_info(bearer, app)
@@ -915,19 +942,35 @@ def submission_report(bearer: str, app: str) -> int:
     )
 
     # The fifth field nothing had ever set: the version is released on whatever
-    # App Store Connect defaults to unless the option is chosen. That is a
-    # decision, so it is reported rather than passed — and it is reported by
-    # reading Apple, because the submit is worth nothing if the release that
-    # follows it is not the one that was reviewed.
+    # App Store Connect defaults to unless the option is chosen. Restating what
+    # Apple holds would read green either way, so the row compares it with the
+    # option `listing.json` holds — the reviewed value is what gets verified, and
+    # a version left on a different one is a gap until the listing writes it.
     release = version.get("release") or ""
     earliest = version.get("earliest") or ""
-    if release not in RELEASE_TYPES:
+    wanted, wanted_date = reviewed_release()
+    if not wanted:
         rows.append(
             (
                 "release setting",
                 False,
-                "not set — App Store Connect releases it on its own default instead of "
-                "the option reviewed; set releaseType in listing.json",
+                "listing.json names no releaseType, so nothing holds the version to a "
+                "reviewed option — add AFTER_APPROVAL, MANUAL or SCHEDULED there",
+            )
+        )
+    elif release != wanted:
+        held = (
+            f"{release} ({release_meaning(release, earliest)})"
+            if release
+            else "no release option"
+        )
+        rows.append(
+            (
+                "release setting",
+                False,
+                f"{held}, but listing.json asks for {wanted} "
+                f"({release_meaning(wanted, wanted_date)}) — run the iOS listing "
+                "workflow to write it",
             )
         )
     elif release == "SCHEDULED" and not earliest:

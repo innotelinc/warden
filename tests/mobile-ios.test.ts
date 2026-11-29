@@ -329,11 +329,17 @@ describe('the release option is chosen in the repository and reported', () => {
     expect(script).toContain('version_writes')
   })
 
-  it('reports it as a gap when the version holds none', () => {
+  it('compares the option Apple holds with the reviewed one', () => {
     expect(status).toContain('"release setting"')
     expect(status).toContain('AFTER_APPROVAL')
     expect(status).toContain('PENDING_DEVELOPER_RELEASE')
     expect(status).toContain('releaseType')
+    // Reporting what Apple holds reads green on any option, including none:
+    // the row has to read the file and fail on a difference.
+    expect(status).toContain('def reviewed_release')
+    expect(status).toContain('mobile/store/ios/listing.json')
+    expect(status).toContain('listing.json asks for')
+    expect(status).toContain('elif release != wanted:')
   })
 })
 
