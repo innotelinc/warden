@@ -661,8 +661,10 @@ unpublished, so a questionnaire that was only saved still ends at
 as a JSON body. The questionnaire is answered once the page shows the answers as
 published and no longer offers Publish. Nothing reads them back afterwards
 (`/v1/appDataUsages` answers 404), so the submission check keeps printing
-`? app privacy answers` even when this is done: the live submit getting past the
-item step is the proof that it took.
+`? app privacy answers` even when this is done — it appends what `listing.json`
+records (`Data Not Collected`) so the row still shows the reviewed answer beside
+the thing Apple cannot report: the live submit getting past the item step is the
+proof that it took.
 
 **Version page**
 

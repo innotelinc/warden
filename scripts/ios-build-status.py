@@ -89,6 +89,12 @@ def utc(value: str) -> str:
 # was in, since nothing in this repository had ever written the field.
 RELEASE_TYPES = ("MANUAL", "AFTER_APPROVAL", "SCHEDULED")
 
+# The App Privacy questionnaire's answers, in the wording the console shows.
+PRIVACY_ANSWERS = {
+    "DATA_NOT_COLLECTED": "Data Not Collected",
+    "DATA_COLLECTED": "Data Collected",
+}
+
 
 def release_meaning(release: str, earliest: str = "") -> str:
     """The release option as the sentence it means to somebody waiting for it."""
@@ -810,6 +816,24 @@ def reviewed_release() -> tuple[str, str]:
     )
 
 
+def reviewed_privacy() -> str:
+    """The App Privacy answer `listing.json` records, in Apple's own wording.
+
+    The questionnaire has no read-back — every path that names it answers 404 —
+    so this row can only report that Apple will not say. The reviewed answer is
+    the other half of the row: without it the gate shows an unverifiable field
+    and no indication of what was published, which is the one place a reader is
+    entitled to see the claim the repository is making.
+    """
+    try:
+        copy = json.loads(LISTING.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    answer = ((copy.get("appPrivacy") or {}).get("answer") or "").strip()
+    # The API's enum is not the label a person reads in the console.
+    return PRIVACY_ANSWERS.get(answer, answer)
+
+
 def submission_report(bearer: str, app: str) -> int:
     version = newest_version(bearer, app)
     info = app_info(bearer, app)
@@ -1060,6 +1084,17 @@ def submission_report(bearer: str, app: str) -> int:
         )
 
     answered, detail = privacy(bearer, app)
+    if answered is None:
+        # The one field the API cannot vouch for still shows what was reviewed:
+        # the row says Apple does not report it *and* what the repository says
+        # was published, so a reader does not have to leave the gate to find out
+        # whether the published label is the one this submission claims.
+        recorded = reviewed_privacy()
+        detail += (
+            f"; listing.json records {recorded} — the reviewed answer, not a read-back"
+            if recorded
+            else "; listing.json records no answer — set appPrivacy.answer"
+        )
     rows.append(("app privacy answers", answered, detail))
 
     priced, detail = price(bearer, app)
