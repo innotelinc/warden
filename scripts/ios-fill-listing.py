@@ -19,6 +19,9 @@ It sets, on the newest iOS version page of the app:
   * `demoAccountRequired = false` on the same record: this app has no account,
     so App Review is told there is nothing to sign in to rather than left to ask
   * the copyright line on the version page
+  * the version's release option — `AFTER_APPROVAL`, `MANUAL` or `SCHEDULED` —
+    so what happens when App Review accepts the version is chosen in the
+    repository rather than left to whatever the console defaulted to
   * the content-rights declaration on the app record
   * the Free price, when listing.json asks for it and the app has no price yet
 
@@ -449,6 +452,21 @@ def main() -> int:
 
     dry_run = args.dry_run or os.environ.get("DRY_RUN", "").lower() in ("1", "true", "yes")
 
+    # A dry run writes nothing, and the attach happens below — after the dry run
+    # has already returned. Asking for both used to end at that return with
+    # status 0, which reads exactly like a build attached to the version page and
+    # is the one outcome the caller cannot see. The pair is refused rather than
+    # silently resolved either way: whichever half the caller meant, the other is
+    # a surprise, and a green run over an attach that did not happen is worse than
+    # a red one.
+    if args.attach_build and dry_run:
+        raise SystemExit(
+            f"--attach-build {args.attach_build} cannot be combined with a dry run: a dry "
+            "run writes nothing, so the build would stay off the version page and the "
+            "run would still report success. Run it again with dry_run: false (or "
+            "without --dry-run) to attach the build."
+        )
+
     copy = json.loads(LISTING.read_text(encoding="utf-8"))
 
     key_id = os.environ.get("APP_STORE_CONNECT_KEY_ID", "").strip()
@@ -539,6 +557,22 @@ def main() -> int:
         )
     free_wanted = (copy.get("price") or "").strip().lower() == "free"
 
+    release = (copy.get("releaseType") or "").strip()
+    earliest = (copy.get("earliestReleaseDate") or "").strip()
+    if release not in asc.RELEASE_TYPES:
+        raise SystemExit(
+            f"listing.json's releaseType is {release!r}; use one of "
+            + ", ".join(asc.RELEASE_TYPES)
+            + ". AFTER_APPROVAL releases on approval, MANUAL waits for somebody to "
+            "press Release, and SCHEDULED needs an earliestReleaseDate."
+        )
+    if release == "SCHEDULED" and not earliest:
+        raise SystemExit(
+            "listing.json asks for SCHEDULED, which App Store Connect refuses without "
+            "an earliestReleaseDate (ISO 8601, e.g. 2026-02-01T08:00:00+00:00). Add "
+            "one, or use AFTER_APPROVAL."
+        )
+
     contact = review_contact()
     if contact:
         print(
@@ -555,6 +589,7 @@ def main() -> int:
     print(f"  copyright        {copyright_line}")
     print(f"  content rights   {rights}")
     print("  demo account     not required (demoAccountRequired = false)")
+    print(f"  release          {release} ({asc.release_meaning(release, earliest)})")
     print(
         f"  price            {'free' if free_wanted else 'left alone (no price in listing.json)'}"
         f" in {FREE_TERRITORY}"
@@ -663,9 +698,19 @@ def main() -> int:
     )
 
     # --- the fields Apple refused the 1.0 submission for -------------------
-    if copyright_line == version["copyright"]:
-        print(f"copyright already {copyright_line}")
-    else:
+    # The copyright and the release option are both attributes of the version
+    # record, so they are written in one PATCH — and only when one of them
+    # differs, which is what makes a repeated run free. The release option is not
+    # cosmetic: leaving it unset leaves the version on App Store Connect's
+    # default, which nobody reviewed.
+    version_writes: dict[str, object] = {}
+    if copyright_line != version["copyright"]:
+        version_writes["copyright"] = copyright_line
+    if release != (version.get("release") or ""):
+        version_writes["releaseType"] = release
+        if release == "SCHEDULED":
+            version_writes["earliestReleaseDate"] = earliest
+    if version_writes:
         patch(
             f"/v1/appStoreVersions/{version['id']}",
             bearer,
@@ -673,11 +718,20 @@ def main() -> int:
                 "data": {
                     "type": "appStoreVersions",
                     "id": version["id"],
-                    "attributes": {"copyright": copyright_line},
+                    "attributes": version_writes,
                 }
             },
         )
-        print(f"set the copyright to {copyright_line}")
+        if "copyright" in version_writes:
+            print(f"set the copyright to {copyright_line}")
+        if "releaseType" in version_writes:
+            print(
+                f"set the release option to {release} "
+                f"({asc.release_meaning(release, earliest)})"
+            )
+    else:
+        print(f"copyright already {copyright_line}")
+        print(f"release option already {release} ({asc.release_meaning(release, earliest)})")
 
     record = asc.app_record(bearer, app)
     if record.get("contentRightsDeclaration") == rights:

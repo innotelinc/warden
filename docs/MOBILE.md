@@ -460,6 +460,12 @@ gh workflow run ios-listing.yml -f dry_run=false
 gh workflow run ios-listing.yml -f dry_run=false -f attach_build=10
 ```
 
+`attach_build` needs `dry_run=false`. A dry run writes nothing and the attach
+happens after it has already returned, so a dispatch with both **fails** rather
+than reporting a success that attached nothing — the run's log is not evidence
+of a build on the version page, and the check's `build attached` row stays a
+`GAP` until a real attach lands.
+
 It sets the version's description, keywords, promotional text and URLs, the
 subtitle and privacy policy URL, the primary category, the whole age rating
 questionnaire (unrestricted web access answered yes, which produces 16+) and,
@@ -475,7 +481,13 @@ them read from `listing.json` except the demo answer: the copyright line, the
 sign in to) and, when the app has no price at all, the Free price in the USA.
 The price is only written when the schedule is empty: `POST appPriceSchedules`
 replaces every price on the app, so a run never overwrites pricing somebody
-chose. The App Privacy questionnaire is the one thing no API writes — it is
+chose.
+
+The version's **release option** comes from `listing.json` too. `AFTER_APPROVAL`
+— what it holds — releases the version to the store when App Review accepts it;
+`MANUAL` leaves it in Pending Developer Release until somebody presses Release,
+and `SCHEDULED` needs an `earliestReleaseDate`. Nothing wrote this field before,
+so the option the console defaulted to was the option 1.0 shipped on. The App Privacy questionnaire is the one thing no API writes — it is
 answered in App Store Connect → App Privacy and **published**, not merely saved
 (the exact clicks are under **App Privacy** in *Submitting to the App Store*
 below) — and the submission check reports it as unverifiable rather than
@@ -491,7 +503,8 @@ exactly as it is; half set, the run stops instead of writing a record App Review
 cannot use.
 
 It reports every field of the newest iOS version page (description, keywords,
-URLs, promotional text, what's new), the screenshots per display size, the app
+URLs, promotional text, what's new, and the release option — `GAP` when the
+version holds none), the screenshots per display size, the app
 information (name, subtitle, privacy policy URL, primary category), the age
 rating, whether the attached build is the **newest `VALID`** one rather than
 merely some build, and whether the review contact holds a name, a phone **and**
@@ -653,6 +666,7 @@ item step is the proof that it took.
 | Marketing URL | `https://innotelinc.github.io/warden/` | optional |
 | Privacy Policy URL | `https://innotelinc.github.io/warden/privacy.html` | required |
 | Copyright | `Denovo Credit Corporation` — the holder line, from `listing.json` | required |
+| Release | Automatically release this version — `releaseType` `AFTER_APPROVAL` in `listing.json` | required |
 | What's New | blank for 1.0 — it is the first version | 4,000 |
 | Build | `1.0 (49)` — attached, the newest `VALID` build | — |
 | Sign-in required | **No** — no demo account to supply | — |
