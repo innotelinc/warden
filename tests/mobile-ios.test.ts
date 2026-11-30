@@ -246,6 +246,32 @@ describe('every store build is traced to the commit it was built from', () => {
     expect(script.indexOf('"build source"')).toBeGreaterThan(script.indexOf('"build version"'))
     expect(script.indexOf('"build source"')).toBeLessThan(script.indexOf('"release setting"'))
   })
+
+  it('is written by the run that uploaded the build, into its summary and an artifact', () => {
+    const workflow = read('.github/workflows/mobile-ios.yml')
+    const provenance = read('scripts/ios-build-provenance.py')
+
+    // The commit is read from the HEAD that was archived, so a tag or a branch
+    // tip is recorded as it was then, not as main reads months later.
+    expect(provenance).toContain('"show", "-s"')
+    expect(provenance).toContain('"commitShort": source["commit"][:7]')
+    expect(provenance).toContain('mobile/store/ios/builds.json')
+
+    // The record has to exist where the person adding the entry will look.
+    expect(workflow).toContain('scripts/ios-build-provenance.py')
+    expect(workflow).toContain('--summary "$GITHUB_STEP_SUMMARY"')
+    expect(workflow).toContain('name: warden-ios-build-source')
+    expect(workflow).toContain('BUILD: ${{ steps.version.outputs.build }}')
+
+    // Writing it down happens in the same run as the upload, while the commit
+    // it built is still the checkout's HEAD — not later, from memory.
+    const record = workflow.indexOf('name: Record the build')
+    expect(record).toBeGreaterThan(workflow.indexOf('name: Export ipa'))
+    expect(record).toBeLessThan(workflow.indexOf('name: Wait for TestFlight to publish the build'))
+    // A run whose TestFlight wait failed still uploaded a build.
+    expect(workflow).toContain('name: warden-ios-build-source')
+    expect(workflow.slice(record)).toContain('if: always() && steps.upload.outputs.value == \'true\'')
+  })
 })
 
 describe('iOS workflow', () => {
