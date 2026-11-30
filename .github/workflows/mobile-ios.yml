@@ -312,6 +312,28 @@ jobs:
           fi
           ls -la "$RUNNER_TEMP/export"
 
+      # A build number is not a source: App Store Connect files the upload under
+      # a number and the binary names no commit, so without this the only way to
+      # learn which code produced `1.0 (50)` is somebody's memory of a branch tip
+      # that has since moved. The run that made the upload records it while the
+      # commit it built is still HEAD — in the run summary and in a one-file
+      # artifact whose entry is copied into mobile/store/ios/builds.json. The
+      # submission check's `build source` row reads that file, so a release
+      # cannot go in on a build nothing traces to a commit.
+      - name: Record the build's source commit
+        if: steps.upload.outputs.value == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+          REF: ${{ github.ref }}
+        run: |
+          python3 "$GITHUB_WORKSPACE/scripts/ios-build-provenance.py" \
+            --version "$VERSION" \
+            --build "$BUILD" \
+            --ref "$REF" \
+            --out "$RUNNER_TEMP/build-source.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
       # App Distribution cannot install an App Store build: an ad hoc profile has
       # to name every tester's UDID, and a tag build above is not even written to
       # disk because `destination=upload` sends it straight to TestFlight. So this
@@ -398,6 +420,17 @@ jobs:
             --build-number "${GITHUB_RUN_NUMBER}" \
             --wait-minutes 45 \
             --await-testers
+
+      # The same record as a file, so the commit is copied rather than retyped
+      # when the build goes into mobile/store/ios/builds.json. `always()` for the
+      # same reason the archive is kept: a run whose TestFlight wait failed still
+      # uploaded a build, and that build still needs a source.
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.upload.outputs.value == 'true'
+        with:
+          name: warden-ios-build-source
+          path: ${{ runner.temp }}/build-source.json
+          if-no-files-found: warn
 
       # An unsigned archive has no .ipa; keep the archive for inspection instead.
       # `always()` so a failed export still leaves the archive behind: the export

@@ -539,8 +539,11 @@ version, build, full commit and its subject — and `1.0 (49)` is there as
 `ac5eff6`. The status report prints that commit under the build it is listing,
 and the submission check has a `build source` row that reads `GAP` until the
 attached build has an entry, so a release cannot go in with its provenance
-missing. Add the line when a build is uploaded: the build number is the
-`mobile-ios.yml` run number, and the commit is the tip that run or tag built.
+missing. Adding the line is a copy: the upload's own run writes the version,
+build number and source commit (the run number and the commit it archived) into
+its summary and a `warden-ios-build-source` artifact, so the entry is taken from
+the run that made the build rather than reconstructed from a branch that has
+moved since.
 
 It prints the marketing version, build number, upload time in UTC and the
 processing state (`PROCESSING`, `VALID`, `FAILED`, `INVALID`) with what each one
