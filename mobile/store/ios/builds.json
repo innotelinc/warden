@@ -1,0 +1,14 @@
+{
+  "note": "The commit each TestFlight build was compiled from. App Store Connect knows a build number and the binary itself names no commit, so a store build is only traceable as far as this file records it. Add the entry when a build is uploaded: the build number is the mobile-ios.yml run number, and the commit is the tip of the branch that run or tag built. Builds uploaded before this file existed are not listed; 1.0 (49) is the first one recorded.",
+  "builds": [
+    {
+      "version": "1.0",
+      "build": "49",
+      "commit": "ac5eff69fa1e774f86f5b51000cb4edf0e928a79",
+      "commitShort": "ac5eff6",
+      "subject": "Merge pull request #37 from innotelinc/chore/ios-status-1-0-example",
+      "committed": "2026-11-28 21:14:10 -0500",
+      "note": "The build attached to the 1.0 version and the newest VALID build in TestFlight."
+    }
+  ]
+}
