@@ -9,6 +9,15 @@
       "subject": "Merge pull request #37 from innotelinc/chore/ios-status-1-0-example",
       "committed": "2026-11-28 21:14:10 -0500",
       "note": "The build attached to the 1.0 version and the newest VALID build in TestFlight."
+    },
+    {
+      "version": "1.0",
+      "build": "51",
+      "commit": "385e4e04288b440dd230139ec887435159498c8a",
+      "commitShort": "385e4e0",
+      "subject": "Merge pull request #45 from innotelinc/chore/ios-build-provenance-record",
+      "committed": "2026-11-30 12:39:02 -0500",
+      "note": "Uploaded by mobile-ios run 51 with upload_to_testflight, and recorded by that run itself; VALID in TestFlight and in the Dev group."
     }
   ]
 }
