@@ -531,6 +531,17 @@ committed in `App.xcodeproj`, so the committed `MARKETING_VERSION` and
 `wardenVersionName` in `build.gradle` are what a *local* build stamps and only
 have to stay in step with `mobile/package.json` — a test fails if they drift.
 
+**A build number is not a source, so the commit is written down.** App Store
+Connect files a build under a number and the binary names no commit of its own,
+which left `1.0 (49)` a name for a file rather than something a reader could
+trace back. `mobile/store/ios/builds.json` records one entry per store build —
+version, build, full commit and its subject — and `1.0 (49)` is there as
+`ac5eff6`. The status report prints that commit under the build it is listing,
+and the submission check has a `build source` row that reads `GAP` until the
+attached build has an entry, so a release cannot go in with its provenance
+missing. Add the line when a build is uploaded: the build number is the
+`mobile-ios.yml` run number, and the commit is the tip that run or tag built.
+
 It prints the marketing version, build number, upload time in UTC and the
 processing state (`PROCESSING`, `VALID`, `FAILED`, `INVALID`) with what each one
 means, runs on Ubuntu in seconds, and exits non-zero when a build is still
@@ -679,7 +690,7 @@ proof that it took.
 | Copyright | `Denovo Credit Corporation` — the holder line, from `listing.json` | required |
 | Release | Automatically release this version — `releaseType` `AFTER_APPROVAL` in `listing.json` | required |
 | What's New | blank for 1.0 — it is the first version | 4,000 |
-| Build | `1.0 (49)` — attached, the newest `VALID` build | — |
+| Build | `1.0 (49)` — attached, the newest `VALID` build, built from `ac5eff6` | — |
 | Sign-in required | **No** — no demo account to supply | — |
 | Review notes | from `listing.json` | 4,000 |
 

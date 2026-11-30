@@ -95,6 +95,12 @@ PRIVACY_ANSWERS = {
     "DATA_COLLECTED": "Data Collected",
 }
 
+# Which commit each uploaded build was compiled from. App Store Connect knows a
+# build number and nothing else — the binary carries no commit — so without this
+# record "build 49" is a dead end: it names a file Apple holds, not code anyone
+# can read. One entry per store build, keyed by version and build number.
+BUILDS = HERE.parent / "mobile/store/ios/builds.json"
+
 
 def release_meaning(release: str, earliest: str = "") -> str:
     """The release option as the sentence it means to somebody waiting for it."""
@@ -301,6 +307,7 @@ def describe(rows: list[dict]) -> str:
         expired = "  [expired: installs disabled]" if row["expired"] else ""
         lines.append(f"{label}  {row['uploaded']}  {row['state']}{expired}")
         lines.append(f"{' ' * width}  {MEANING.get(row['state'], 'unknown state')}")
+        lines.append(f"{' ' * width}  {source_line(row['marketing'], row['number'])}")
     return "\n".join(lines)
 
 
@@ -834,6 +841,45 @@ def reviewed_privacy() -> str:
     return PRIVACY_ANSWERS.get(answer, answer)
 
 
+def recorded_builds() -> list[dict]:
+    """The source commits recorded for uploaded builds.
+
+    An absent or unreadable file is an empty record rather than a crash: a build
+    with no recorded commit is exactly what the caller has to report, and losing
+    the rest of the table to a stack trace would hide it.
+    """
+    try:
+        copy = json.loads(BUILDS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [row for row in (copy.get("builds") or []) if isinstance(row, dict)]
+
+
+def recorded_source(marketing: str, number: str) -> dict | None:
+    """The recorded entry for one uploaded build, matched on both numbers.
+
+    The version matters as much as the build number: a 1.0 page and a 0.2.20
+    upload name different releases, and matching the build number alone would
+    trace a store build to a commit that produced something else.
+    """
+    for row in recorded_builds():
+        if str(row.get("version") or "") == str(marketing) and str(row.get("build") or "") == str(number):
+            return row
+    return None
+
+
+def source_line(marketing: str, number: str) -> str:
+    """Which commit a build came from, or what to add so it can be traced."""
+    source = recorded_source(marketing, number)
+    if source is None:
+        return (
+            f"no source commit recorded — add {marketing} ({number}) to "
+            "mobile/store/ios/builds.json"
+        )
+    commit = source.get("commitShort") or (source.get("commit") or "?")[:7]
+    return f"built from {commit} — {source.get('subject') or 'no subject recorded'}"
+
+
 def submission_report(bearer: str, app: str) -> int:
     version = newest_version(bearer, app)
     info = app_info(bearer, app)
@@ -953,6 +999,34 @@ def submission_report(bearer: str, app: str) -> int:
                     False,
                     f"build {attached} is stamped {stamped}, but this version is "
                     f"{version['version']} — upload a build of {version['version']} and attach it",
+                )
+            )
+
+    # A build number names a file Apple holds, not the code that produced it: the
+    # binary carries no commit and App Store Connect serves none. The record is
+    # the only link back to the source, so an attached build without one is a gap
+    # rather than a build nobody asked about — a store release that cannot be
+    # traced to a commit cannot be audited or rebuilt at all.
+    if build is None:
+        rows.append(("build source", False, "no build attached, so nothing is traced to a commit"))
+    else:
+        source = recorded_source(version["version"], attached)
+        if source is None:
+            rows.append(
+                (
+                    "build source",
+                    False,
+                    f"build {attached} has no recorded commit — add {version['version']} "
+                    f"({attached}) to mobile/store/ios/builds.json with the commit it was built from",
+                )
+            )
+        else:
+            commit = source.get("commitShort") or (source.get("commit") or "?")[:7]
+            rows.append(
+                (
+                    "build source",
+                    True,
+                    f"{commit} — {source.get('subject') or 'no subject recorded'}",
                 )
             )
 

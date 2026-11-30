@@ -194,6 +194,60 @@ describe('the App Privacy answers are recorded with their sources', () => {
   })
 })
 
+/**
+ * App Store Connect serves a build number, and the binary names no commit, so
+ * "build 49" pointed at a file Apple holds and stopped there — nothing said which
+ * code produced it. Every store build is recorded with its source commit, and the
+ * status report and submission check read that record back.
+ */
+describe('every store build is traced to the commit it was built from', () => {
+  const record = JSON.parse(read('mobile/store/ios/builds.json')) as {
+    note: string
+    builds: {
+      version: string
+      build: string
+      commit: string
+      commitShort: string
+      subject: string
+      committed: string
+    }[]
+  }
+  const script = read('scripts/ios-build-status.py')
+
+  it('records build 49 as ac5eff6', () => {
+    const build49 = record.builds.find((entry) => entry.version === '1.0' && entry.build === '49')
+    expect(build49).toBeDefined()
+    expect(build49!.commit).toBe('ac5eff69fa1e774f86f5b51000cb4edf0e928a79')
+    expect(build49!.commitShort).toBe('ac5eff6')
+    expect(build49!.subject).toContain('Merge pull request #37')
+  })
+
+  it('holds a full sha and a matching prefix for every build, with no duplicate', () => {
+    expect(record.builds.length).toBeGreaterThan(0)
+    for (const entry of record.builds) {
+      expect(entry.commit).toMatch(/^[0-9a-f]{40}$/)
+      expect(entry.commit.startsWith(entry.commitShort)).toBe(true)
+      expect(entry.commitShort).toHaveLength(7)
+      expect(entry.subject.trim()).not.toBe('')
+      expect(entry.committed.trim()).not.toBe('')
+    }
+    const keys = record.builds.map((entry) => `${entry.version} (${entry.build})`)
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it('is read back by the status report, and gated before the submit', () => {
+    expect(script).toContain('def recorded_source')
+    expect(script).toContain('mobile/store/ios/builds.json')
+    expect(script).toContain('"build source"')
+    // An attached build with no record is the dead end this file exists to end.
+    expect(script).toContain('has no recorded commit')
+    // The row is part of the submission gate, not a line in the build listing
+    // only: the submit must not go in on a build nothing traces to a commit.
+    expect(script.indexOf('"build source"')).toBeGreaterThan(script.indexOf('"build version"'))
+    expect(script.indexOf('"build source"')).toBeLessThan(script.indexOf('"release setting"'))
+  })
+})
+
 describe('iOS workflow', () => {
   const workflow = read('.github/workflows/mobile-ios.yml')
 
