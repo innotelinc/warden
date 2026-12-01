@@ -358,11 +358,16 @@ describe('the listings describe the graphics that exist', () => {
    * manifest has to be a file that is there, and Play wants two or more shots.
    */
   it('names no Play graphic that does not exist', () => {
-    expect(android.graphics.icon).toBeNull()
+    expect(android.graphics.icon).toBe('graphics/icon-512.png')
     expect(android.graphics.featureGraphic).toBeNull()
     expect(android.graphics.phoneScreenshots).toEqual([])
-    expect(android.graphics.note).toMatch(/no Play graphics are in the repository yet/i)
+    expect(android.graphics.note).toMatch(/feature graphic and the phone screenshots are still missing/i)
     expect(android.graphics.requiredScreens).toEqual(steps.map((step) => step.description))
+
+    // The name is only worth recording if the file is the size Play takes.
+    const icon = readFileSync(file('mobile/store/android/graphics/icon-512.png'))
+    expect(icon.subarray(1, 4).toString('ascii')).toBe('PNG')
+    expect([icon.readUInt32BE(16), icon.readUInt32BE(20)]).toEqual([512, 512])
 
     if (android.graphics.phoneScreenshots.length > 0) {
       expect(android.graphics.phoneScreenshots.length).toBeGreaterThanOrEqual(2)

@@ -902,10 +902,28 @@ still labels itself `WARDEN Mobile` (`Info.plist`, Android `strings.xml`,
 `capacitor.config.ts`): the store title is the listing's name, not the display
 name.
 
-App icons are in the repository for iOS (above); Android's launcher icons are
-still Capacitor's generated set. Screenshots are the remaining graphics:
-they have to come from the running app, so they are captured once the first
-internal build exists and show the real UI rather than a mockup.
+The app icons are in the repository on both platforms, drawn from the same
+sigil: `scripts/make-icon.mjs` draws it for the desktop build, and
+`scripts/make-mobile-icons.mjs` writes the Android launcher slots from it — 48
+to 192px `ic_launcher` and `ic_launcher_round`, the 108dp adaptive foreground at
+each density over the `ic_launcher_background` colour — and Play's 512 x 512
+store icon at `mobile/store/android/graphics/icon-512.png`. The iOS icon is
+`AppIcon-1024.png`: the same art flattened onto a full-bleed square, because iOS
+applies its own mask.
+
+The Android **splash** is not covered by any of that. `drawable*/splash.png` are
+still Capacitor's blue arrow on white, and `AppTheme.NoActionBarLaunch` paints
+`@drawable/splash`, so an Android launch shows the framework's logo before
+WARDEN's own. iOS's `Splash.imageset` already carries the WARDEN art; the eleven
+Android files do not, and they are the last Capacitor graphic in the Android
+resources.
+
+Screenshots are the graphics that cannot be drawn: they have to come from the
+running app, so they are captured once the first internal build exists and show
+the real UI rather than a mockup. Play's 1024 x 500 feature graphic and its
+phone screenshots are the two still missing, and an iOS **App Preview** — a
+15–30 second recording of the app — is optional and is not in the repository
+either.
 
 ## What the owner still has to do
 

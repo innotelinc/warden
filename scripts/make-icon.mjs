@@ -71,11 +71,24 @@ const MINT_BOTTOM = [26, 132, 114]
 const INNER_TOP = [13, 20, 27]
 const INNER_BOTTOM = [6, 10, 14]
 
-function render(size) {
+/**
+ * One icon, at any size.
+ *
+ * `shape` is what the platform asks for: `tile` is the rounded graphite square
+ * Windows and the stores use, `circle` the same art cut to a disc for Android's
+ * round launcher slot, and `mark` the shield alone on transparency, which is
+ * what an adaptive launcher icon wants — Android draws its own background and
+ * masks the foreground, so a tile inside a tile reads as a stamp.
+ * `scale` shrinks the sigil about the centre, which is how the foreground keeps
+ * inside Android's 66dp safe circle of the 108dp canvas.
+ */
+export function render(size, { shape = 'tile', scale = 1 } = {}) {
   const samples = 3
   const data = Buffer.alloc(size * size * 4)
   const margin = size * 0.015
-  const radius = size * 0.235
+  const radius = shape === 'circle' ? (size - margin * 2) / 2 : size * 0.235
+  const shield = scale === 1 ? SHIELD : scalePolygon(SHIELD, scale)
+  const inner = scale === 1 ? SHIELD_INNER : scalePolygon(SHIELD_INNER, scale)
 
   for (let py = 0; py < size; py += 1) {
     for (let px = 0; px < size; px += 1) {
@@ -89,24 +102,31 @@ function render(size) {
           const x = (px + (sx + 0.5) / samples) / size
           const y = (py + (sy + 0.5) / samples) / size
 
-          if (!insideRoundedRect(x * size, y * size, margin, margin, size - margin, size - margin, radius)) {
+          if (shape !== 'mark' && !insideRoundedRect(x * size, y * size, margin, margin, size - margin, size - margin, radius)) {
+            continue
+          }
+          if (shape === 'mark' && !insidePolygon(x, y, shield)) {
             continue
           }
 
-          let color = mix(BG_TOP, BG_BOTTOM, clamp01((y - 0.06) / 0.9))
-
-          // Soft mint glow behind the shield.
-          const glowX = (x - 0.5) / 0.52
-          const glowY = (y - 0.42) / 0.55
-          const glow = Math.exp(-(glowX * glowX + glowY * glowY) * 1.7) * 0.22
-          color = mix(color, [72, 214, 190], glow)
-
-          if (insidePolygon(x, y, SHIELD)) {
+          // The plate and the frame are the whole drawing: a sample in the frame
+          // is mint, a sample on the plate is graphite with the glow behind it,
+          // and a mark has nothing but its frame.
+          let color
+          if (shape === 'mark' || insidePolygon(x, y, shield)) {
             color = mix(MINT_TOP, MINT_BOTTOM, clamp01((y - 0.14) / 0.72))
-            // Slight inner highlight at the top of the frame.
+            // Slight inner highlight where the top of the frame catches the light.
             color = mix(color, [220, 255, 247], Math.max(0, 0.18 - (y - 0.15) * 0.9))
+          } else {
+            color = mix(BG_TOP, BG_BOTTOM, clamp01((y - 0.06) / 0.9))
+
+            // Soft mint glow behind the shield.
+            const glowX = (x - 0.5) / 0.52
+            const glowY = (y - 0.42) / 0.55
+            const glow = Math.exp(-(glowX * glowX + glowY * glowY) * 1.7) * 0.22
+            color = mix(color, [72, 214, 190], glow)
           }
-          if (insidePolygon(x, y, SHIELD_INNER)) {
+          if (insidePolygon(x, y, inner)) {
             color = mix(INNER_TOP, INNER_BOTTOM, clamp01((y - 0.2) / 0.56))
             // A single mint spark inside the shielded area.
             const dotX = (x - 0.5) / 0.085
@@ -165,7 +185,7 @@ function chunk(type, payload) {
   return Buffer.concat([length, typeBuffer, payload, crc])
 }
 
-function encodePng(size, rgba) {
+export function encodePng(size, rgba) {
   const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(size, 0)
@@ -216,15 +236,21 @@ function encodeIco(entries) {
   return Buffer.concat([header, ...directory, ...entries.map((entry) => entry.png)])
 }
 
-const sizes = [16, 24, 32, 48, 64, 128, 256]
-const entries = sizes.map((size) => ({ size, png: encodePng(size, render(size)) }))
+// Imported by scripts/make-mobile-icons.mjs, which writes the Android and store
+// icons from the same renderer; only a direct run writes the desktop artifacts.
+const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 
-await fs.mkdir(buildDir, { recursive: true })
-await fs.writeFile(path.join(buildDir, 'icon.ico'), encodeIco(entries))
-await fs.writeFile(path.join(buildDir, 'icon.png'), encodePng(512, render(512)))
-await fs.writeFile(path.join(buildDir, 'icon-256.png'), encodePng(256, render(256)))
+if (invokedDirectly) {
+  const sizes = [16, 24, 32, 48, 64, 128, 256]
+  const entries = sizes.map((size) => ({ size, png: encodePng(size, render(size)) }))
 
-const ico = await fs.stat(path.join(buildDir, 'icon.ico'))
-const png = await fs.stat(path.join(buildDir, 'icon.png'))
-console.log(`icon.ico  ${ico.size} bytes · ${sizes.join(', ')}`)
-console.log(`icon.png  ${png.size} bytes · 512x512`)
+  await fs.mkdir(buildDir, { recursive: true })
+  await fs.writeFile(path.join(buildDir, 'icon.ico'), encodeIco(entries))
+  await fs.writeFile(path.join(buildDir, 'icon.png'), encodePng(512, render(512)))
+  await fs.writeFile(path.join(buildDir, 'icon-256.png'), encodePng(256, render(256)))
+
+  const ico = await fs.stat(path.join(buildDir, 'icon.ico'))
+  const png = await fs.stat(path.join(buildDir, 'icon.png'))
+  console.log(`icon.ico  ${ico.size} bytes · ${sizes.join(', ')}`)
+  console.log(`icon.png  ${png.size} bytes · 512x512`)
+}

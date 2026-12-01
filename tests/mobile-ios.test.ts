@@ -14,7 +14,14 @@ import { fileURLToPath } from 'node:url'
 const file = (relative: string): string =>
   fileURLToPath(new URL(`../${relative}`, import.meta.url))
 
-const read = (relative: string): string => readFileSync(file(relative), 'utf8')
+/**
+ * Line endings belong to the checkout, not the file: core.autocrlf on Windows
+ * hands back CRLF for a file that is LF in the repository, and several
+ * assertions below spell out a multi-line stretch of one. Normalised here, so
+ * what is under test is what was committed.
+ */
+const read = (relative: string): string =>
+  readFileSync(file(relative), 'utf8').replace(/\r\n?/g, '\n')
 
 const PRODUCT = 'mobile/ios/App/App'
 const PROJECT = 'mobile/ios/App/App.xcodeproj/project.pbxproj'

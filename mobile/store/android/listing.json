@@ -20,7 +20,7 @@
     "notes": "The app has no analytics or crash SDK. Pages opened in the platform browser surface are governed by that browser's own policy and by the sites themselves."
   },
   "graphics": {
-    "icon": null,
+    "icon": "graphics/icon-512.png",
     "featureGraphic": null,
     "phoneScreenshots": [],
     "requiredScreens": [
@@ -28,7 +28,7 @@
       "a page in WARDEN's own surface",
       "Scry's report of that page"
     ],
-    "note": "No Play graphics are in the repository yet, so this names none. Play takes a 512 x 512 icon, a 1024 x 500 feature graphic and two or more phone screenshots; the three screens are the ones scripts/ios-capture-screenshots.py takes, but Play needs them from an Android build between 16:9 and 9:16, and the 1320 x 2868 iPhone PNGs are too tall for that slot. Android's launcher icons are still Capacitor's generated set."
+    "note": "Play takes a 512 x 512 icon, a 1024 x 500 feature graphic and two or more phone screenshots. The icon is here: graphics/icon-512.png, written by scripts/make-mobile-icons.mjs, which also replaces the Capacitor launcher icons with WARDEN's own at every density. The feature graphic and the phone screenshots are still missing, because both have to be made against the running Android build — the three screens are the ones scripts/ios-capture-screenshots.py takes on iOS, and its 1320 x 2868 PNGs are taller than Play's 9:16 slot accepts."
   },
   "releaseTrack": "internal → closed → production",
   "notes": "Upload the signed .aab produced by .github/workflows/mobile-android.yml. First release also needs the Play Console data-safety form filled from dataSafety above and the content-rating questionnaire answered as described."
