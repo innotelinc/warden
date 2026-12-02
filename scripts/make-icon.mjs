@@ -155,6 +155,48 @@ export function render(size, { shape = 'tile', scale = 1 } = {}) {
   return data
 }
 
+// `#0B0E12`, the colour `values/ic_launcher_background.xml` paints behind the
+// adaptive icon, so the launch screen and the first frame agree.
+const SPLASH_BG = [11, 14, 18]
+
+/**
+ * A launch screen, at the size the device will draw it.
+ *
+ * Android paints `@drawable/splash` as the window background, so the bitmap is
+ * the whole screen rather than a logo over a background colour, and every
+ * density needs its own size. The mark is drawn on a canvas half the short edge
+ * wide — a third of the screen once the shield's own margin is taken off — which
+ * is the same art iOS's `Splash.imageset` carries.
+ */
+export function renderSplash(width, height) {
+  const edge = Math.round(Math.min(width, height) / 2)
+  const mark = render(edge, { shape: 'mark' })
+  const data = Buffer.alloc(width * height * 4)
+
+  for (let index = 0; index < width * height; index += 1) {
+    data[index * 4] = SPLASH_BG[0]
+    data[index * 4 + 1] = SPLASH_BG[1]
+    data[index * 4 + 2] = SPLASH_BG[2]
+    data[index * 4 + 3] = 255
+  }
+
+  const left = Math.round((width - edge) / 2)
+  const top = Math.round((height - edge) / 2)
+  for (let y = 0; y < edge; y += 1) {
+    for (let x = 0; x < edge; x += 1) {
+      const source = (y * edge + x) * 4
+      const alpha = mark[source + 3] / 255
+      if (!alpha) continue
+      const target = ((top + y) * width + left + x) * 4
+      for (let channel = 0; channel < 3; channel += 1) {
+        data[target + channel] = Math.round(mark[source + channel] * alpha + data[target + channel] * (1 - alpha))
+      }
+    }
+  }
+
+  return data
+}
+
 // ------------------------------------------------------------------ PNG
 const CRC_TABLE = (() => {
   const table = new Int32Array(256)
@@ -185,20 +227,20 @@ function chunk(type, payload) {
   return Buffer.concat([length, typeBuffer, payload, crc])
 }
 
-export function encodePng(size, rgba) {
+export function encodePng(width, height, rgba) {
   const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
   const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(size, 0)
-  ihdr.writeUInt32BE(size, 4)
+  ihdr.writeUInt32BE(width, 0)
+  ihdr.writeUInt32BE(height, 4)
   ihdr[8] = 8
   ihdr[9] = 6
   ihdr[10] = 0
   ihdr[11] = 0
   ihdr[12] = 0
 
-  const stride = size * 4
-  const raw = Buffer.alloc((stride + 1) * size)
-  for (let y = 0; y < size; y += 1) {
+  const stride = width * 4
+  const raw = Buffer.alloc((stride + 1) * height)
+  for (let y = 0; y < height; y += 1) {
     raw[y * (stride + 1)] = 0
     rgba.copy(raw, y * (stride + 1) + 1, y * stride, y * stride + stride)
   }
@@ -242,12 +284,12 @@ const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fil
 
 if (invokedDirectly) {
   const sizes = [16, 24, 32, 48, 64, 128, 256]
-  const entries = sizes.map((size) => ({ size, png: encodePng(size, render(size)) }))
+  const entries = sizes.map((size) => ({ size, png: encodePng(size, size, render(size)) }))
 
   await fs.mkdir(buildDir, { recursive: true })
   await fs.writeFile(path.join(buildDir, 'icon.ico'), encodeIco(entries))
-  await fs.writeFile(path.join(buildDir, 'icon.png'), encodePng(512, render(512)))
-  await fs.writeFile(path.join(buildDir, 'icon-256.png'), encodePng(256, render(256)))
+  await fs.writeFile(path.join(buildDir, 'icon.png'), encodePng(512, 512, render(512)))
+  await fs.writeFile(path.join(buildDir, 'icon-256.png'), encodePng(256, 256, render(256)))
 
   const ico = await fs.stat(path.join(buildDir, 'icon.ico'))
   const png = await fs.stat(path.join(buildDir, 'icon.png'))

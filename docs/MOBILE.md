@@ -911,12 +911,15 @@ store icon at `mobile/store/android/graphics/icon-512.png`. The iOS icon is
 `AppIcon-1024.png`: the same art flattened onto a full-bleed square, because iOS
 applies its own mask.
 
-The Android **splash** is not covered by any of that. `drawable*/splash.png` are
-still Capacitor's blue arrow on white, and `AppTheme.NoActionBarLaunch` paints
-`@drawable/splash`, so an Android launch shows the framework's logo before
-WARDEN's own. iOS's `Splash.imageset` already carries the WARDEN art; the eleven
-Android files do not, and they are the last Capacitor graphic in the Android
-resources.
+The Android **splash** comes from the same script. `AppTheme.NoActionBarLaunch`
+paints `@drawable/splash` as the window background, so each of the eleven
+`drawable*/splash.png` is a whole screen at its own size — 320 x 480 at the
+smallest, 1920 x 1280 at the largest — with the mark centred on `#0B0E12`, the
+colour the adaptive icon is drawn over. That is the same art iOS's
+`Splash.imageset` carries, so a launch shows WARDEN on both platforms. One
+Capacitor graphic is left: `drawable-v24/ic_launcher_foreground.xml`, its arrow
+as a vector, which nothing references now that `mipmap-anydpi-v26/` pairs the
+background colour with the PNG foreground.
 
 Screenshots are the graphics that cannot be drawn: they have to come from the
 running app, so they are captured once the first internal build exists and show

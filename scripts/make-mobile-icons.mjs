@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes WARDEN's mobile icons from the same renderer as the desktop one.
+ * Writes WARDEN's mobile graphics from the same renderer as the desktop icon.
  *
  * The Android project shipped with Capacitor's own blue arrow on its launch
  * background — the icon for a framework, not for this app — and Play had no
@@ -11,18 +11,21 @@
  *   mobile/android/app/src/main/res/mipmap-<density>/ic_launcher.png
  *   mobile/android/app/src/main/res/mipmap-<density>/ic_launcher_round.png
  *   mobile/android/app/src/main/res/mipmap-<density>/ic_launcher_foreground.png
+ *   mobile/android/app/src/main/res/drawable-<bucket>/splash.png
  *   mobile/store/android/graphics/icon-512.png
  *
  * The first two are the legacy icons Android uses below API 26, drawn as the
  * rounded tile and as a disc. The foreground is the shield alone on
  * transparency at Android's 108dp canvas, scaled to sit inside the 66dp safe
  * circle every launcher mask keeps; `values/ic_launcher_background.xml` is the
- * colour behind it, and `mipmap-anydpi-v26/` is what pairs the two.
+ * colour behind it, and `mipmap-anydpi-v26/` is what pairs the two. The splashes
+ * are whole screens, because `AppTheme.NoActionBarLaunch` paints one as the
+ * window background, so each one is a size Android asks for rather than a scale.
  */
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { encodePng, render } from './make-icon.mjs'
+import { encodePng, render, renderSplash } from './make-icon.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const res = path.join(root, 'mobile/android/app/src/main/res')
@@ -45,34 +48,55 @@ const FOREGROUND = [
   ['xxxhdpi', 432]
 ]
 
+// The splash set Capacitor generated, kept at exactly those sizes so nothing in
+// `android/app` has to change: `drawable/` is what a device without a density
+// bucket falls back to, and the land/port pairs cover rotation.
+const SPLASHES = [
+  ['drawable', 480, 320],
+  ['drawable-land-mdpi', 480, 320],
+  ['drawable-land-hdpi', 800, 480],
+  ['drawable-land-xhdpi', 1280, 720],
+  ['drawable-land-xxhdpi', 1600, 960],
+  ['drawable-land-xxxhdpi', 1920, 1280],
+  ['drawable-port-mdpi', 320, 480],
+  ['drawable-port-hdpi', 480, 800],
+  ['drawable-port-xhdpi', 720, 1280],
+  ['drawable-port-xxhdpi', 960, 1600],
+  ['drawable-port-xxxhdpi', 1280, 1920]
+]
+
 // The shield covers roughly 0.155–0.848 of the canvas, so 0.85 keeps it inside
 // the safe circle without leaving a hole in the middle of the mask.
 const FOREGROUND_SCALE = 0.85
 
 const written = []
 
-async function write(file, size, options) {
-  const png = encodePng(size, render(size, options))
+async function write(file, width, height, data) {
+  const png = encodePng(width, height, data)
   await fs.mkdir(path.dirname(file), { recursive: true })
   await fs.writeFile(file, png)
-  written.push(`${path.relative(root, file).replaceAll('\\', '/')}  ${size}x${size}  ${png.length} bytes`)
+  written.push(`${path.relative(root, file).replaceAll('\\', '/')}  ${width}x${height}  ${png.length} bytes`)
 }
 
 for (const [density, size] of LEGACY) {
   const dir = path.join(res, `mipmap-${density}`)
-  await write(path.join(dir, 'ic_launcher.png'), size, { shape: 'tile' })
-  await write(path.join(dir, 'ic_launcher_round.png'), size, { shape: 'circle' })
+  await write(path.join(dir, 'ic_launcher.png'), size, size, render(size, { shape: 'tile' }))
+  await write(path.join(dir, 'ic_launcher_round.png'), size, size, render(size, { shape: 'circle' }))
 }
 
 for (const [density, size] of FOREGROUND) {
   const dir = path.join(res, `mipmap-${density}`)
-  await write(path.join(dir, 'ic_launcher_foreground.png'), size, {
+  await write(path.join(dir, 'ic_launcher_foreground.png'), size, size, render(size, {
     shape: 'mark',
     scale: FOREGROUND_SCALE
-  })
+  }))
+}
+
+for (const [bucket, width, height] of SPLASHES) {
+  await write(path.join(res, bucket, 'splash.png'), width, height, renderSplash(width, height))
 }
 
 // Play's store icon: 512 x 512, the same tile the launcher shows.
-await write(path.join(store, 'icon-512.png'), 512, { shape: 'tile' })
+await write(path.join(store, 'icon-512.png'), 512, 512, render(512, { shape: 'tile' }))
 
 console.log(written.join('\n'))
