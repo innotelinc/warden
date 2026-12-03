@@ -13,6 +13,7 @@
  *   mobile/android/app/src/main/res/mipmap-<density>/ic_launcher_foreground.png
  *   mobile/android/app/src/main/res/drawable-<bucket>/splash.png
  *   mobile/store/android/graphics/icon-512.png
+ *   mobile/store/android/graphics/feature-graphic-1024x500.png
  *
  * The first two are the legacy icons Android uses below API 26, drawn as the
  * rounded tile and as a disc. The foreground is the shield alone on
@@ -25,7 +26,7 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { encodePng, render, renderSplash } from './make-icon.mjs'
+import { encodePng, render, renderFeatureGraphic, renderSplash } from './make-icon.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const res = path.join(root, 'mobile/android/app/src/main/res')
@@ -96,7 +97,9 @@ for (const [bucket, width, height] of SPLASHES) {
   await write(path.join(res, bucket, 'splash.png'), width, height, renderSplash(width, height))
 }
 
-// Play's store icon: 512 x 512, the same tile the launcher shows.
+// Play's store graphics: the 512 x 512 icon, the same tile the launcher shows,
+// and the 1024 x 500 feature graphic that sits above the listing's screenshots.
 await write(path.join(store, 'icon-512.png'), 512, 512, render(512, { shape: 'tile' }))
+await write(path.join(store, 'feature-graphic-1024x500.png'), 1024, 500, renderFeatureGraphic(1024, 500))
 
 console.log(written.join('\n'))

@@ -21,14 +21,14 @@
   },
   "graphics": {
     "icon": "graphics/icon-512.png",
-    "featureGraphic": null,
+    "featureGraphic": "graphics/feature-graphic-1024x500.png",
     "phoneScreenshots": [],
     "requiredScreens": [
       "the posture screen on launch",
       "a page in WARDEN's own surface",
       "Scry's report of that page"
     ],
-    "note": "Play takes a 512 x 512 icon, a 1024 x 500 feature graphic and two or more phone screenshots. The icon is here: graphics/icon-512.png, written by scripts/make-mobile-icons.mjs, which also replaces the Capacitor launcher icons with WARDEN's own at every density. The feature graphic and the phone screenshots are still missing, because both have to be made against the running Android build — the three screens are the ones scripts/ios-capture-screenshots.py takes on iOS, and its 1320 x 2868 PNGs are taller than Play's 9:16 slot accepts."
+    "note": "Play takes a 512 x 512 icon, a 1024 x 500 feature graphic and two or more phone screenshots. The icon and the feature graphic are here — graphics/icon-512.png and graphics/feature-graphic-1024x500.png — both written by scripts/make-mobile-icons.mjs from the same renderer as the launcher icons, which the script also replaces with WARDEN's own at every density; the banner is the mark alone on the launch background because Play crops it per placement and prints the app name over it. The phone screenshots are the one graphic still missing, because they have to be made against the running Android build: the three screens are the ones scripts/ios-capture-screenshots.py takes on iOS, and its 1320 x 2868 PNGs are taller than Play's 9:16 slot accepts."
   },
   "releaseTrack": "internal → closed → production",
   "notes": "Upload the signed .aab produced by .github/workflows/mobile-android.yml. First release also needs the Play Console data-safety form filled from dataSafety above and the content-rating questionnaire answered as described."

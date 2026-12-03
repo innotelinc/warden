@@ -921,12 +921,19 @@ Capacitor graphic is left: `drawable-v24/ic_launcher_foreground.xml`, its arrow
 as a vector, which nothing references now that `mipmap-anydpi-v26/` pairs the
 background colour with the PNG foreground.
 
+Play's **feature graphic** is drawn rather than captured, because it is the mark
+and not a screen: `renderFeatureGraphic` puts the sigil on the launch background
+at 1024 x 500, and `scripts/make-mobile-icons.mjs` writes
+`mobile/store/android/graphics/feature-graphic-1024x500.png` beside the store
+icon. It holds no text of its own — Play crops the banner to fit each placement
+and prints the app name and icon over it, so copy there would be cut out in some
+placements and doubled in the rest.
+
 Screenshots are the graphics that cannot be drawn: they have to come from the
 running app, so they are captured once the first internal build exists and show
-the real UI rather than a mockup. Play's 1024 x 500 feature graphic and its
-phone screenshots are the two still missing, and an iOS **App Preview** — a
-15–30 second recording of the app — is optional and is not in the repository
-either.
+the real UI rather than a mockup. Play's phone screenshots are the one graphic
+still missing, and an iOS **App Preview** — a 15–30 second recording of the app —
+is optional and is not in the repository either.
 
 ## What the owner still has to do
 
