@@ -231,7 +231,7 @@ describe('the upload script', () => {
  * drifted from the thing it describes: it recorded a single 1290x2796 phone set
  * and two 2048x2732 iPads while the capture writes three shots per slot at the
  * simulator's own pixels, and the Play block named three PNGs nothing produces
- * and an icon and feature graphic that are not in the repository. A manifest
+ * and an icon and feature graphic nothing drew. A manifest
  * that names files and sizes nobody will find reads as work that is already
  * done, and the mistake surfaces at submission.
  *
@@ -359,15 +359,20 @@ describe('the listings describe the graphics that exist', () => {
    */
   it('names no Play graphic that does not exist', () => {
     expect(android.graphics.icon).toBe('graphics/icon-512.png')
-    expect(android.graphics.featureGraphic).toBeNull()
+    expect(android.graphics.featureGraphic).toBe('graphics/feature-graphic-1024x500.png')
     expect(android.graphics.phoneScreenshots).toEqual([])
-    expect(android.graphics.note).toMatch(/feature graphic and the phone screenshots are still missing/i)
+    expect(android.graphics.note).toMatch(/phone screenshots are the one graphic still missing/i)
     expect(android.graphics.requiredScreens).toEqual(steps.map((step) => step.description))
 
     // The name is only worth recording if the file is the size Play takes.
     const icon = readFileSync(file('mobile/store/android/graphics/icon-512.png'))
     expect(icon.subarray(1, 4).toString('ascii')).toBe('PNG')
     expect([icon.readUInt32BE(16), icon.readUInt32BE(20)]).toEqual([512, 512])
+
+    // Play rejects a feature graphic that is not exactly 1024 x 500.
+    const feature = readFileSync(file('mobile/store/android/graphics/feature-graphic-1024x500.png'))
+    expect(feature.subarray(1, 4).toString('ascii')).toBe('PNG')
+    expect([feature.readUInt32BE(16), feature.readUInt32BE(20)]).toEqual([1024, 500])
 
     if (android.graphics.phoneScreenshots.length > 0) {
       expect(android.graphics.phoneScreenshots.length).toBeGreaterThanOrEqual(2)

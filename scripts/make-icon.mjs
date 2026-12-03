@@ -158,30 +158,39 @@ export function render(size, { shape = 'tile', scale = 1 } = {}) {
 // `#0B0E12`, the colour `values/ic_launcher_background.xml` paints behind the
 // adaptive icon, so the launch screen and the first frame agree.
 const SPLASH_BG = [11, 14, 18]
+const GLOW = [72, 214, 190]
 
 /**
- * A launch screen, at the size the device will draw it.
+ * The sigil painted onto a full-bleed background.
  *
- * Android paints `@drawable/splash` as the window background, so the bitmap is
- * the whole screen rather than a logo over a background colour, and every
- * density needs its own size. The mark is drawn on a canvas half the short edge
- * wide — a third of the screen once the shield's own margin is taken off — which
- * is the same art iOS's `Splash.imageset` carries.
+ * `glow` lifts the background behind the mark with the same mint halo the tile
+ * carries. The launch screens turn it off: a launch screen has to be the colour
+ * the window already paints, and a halo there would read as a smudge when the
+ * first frame arrives.
  */
-export function renderSplash(width, height) {
-  const edge = Math.round(Math.min(width, height) / 2)
+function composeMark(width, height, { edge, left, top, glow = 0 }) {
   const mark = render(edge, { shape: 'mark' })
   const data = Buffer.alloc(width * height * 4)
+  const centerX = left + edge / 2
+  const centerY = top + edge / 2
+  const radius = edge * 0.8
 
-  for (let index = 0; index < width * height; index += 1) {
-    data[index * 4] = SPLASH_BG[0]
-    data[index * 4 + 1] = SPLASH_BG[1]
-    data[index * 4 + 2] = SPLASH_BG[2]
-    data[index * 4 + 3] = 255
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      let color = SPLASH_BG
+      if (glow) {
+        const glowX = (x + 0.5 - centerX) / radius
+        const glowY = (y + 0.5 - centerY) / radius
+        color = mix(color, GLOW, Math.exp(-(glowX * glowX + glowY * glowY) * 1.7) * glow)
+      }
+      const index = (y * width + x) * 4
+      data[index] = Math.round(color[0])
+      data[index + 1] = Math.round(color[1])
+      data[index + 2] = Math.round(color[2])
+      data[index + 3] = 255
+    }
   }
 
-  const left = Math.round((width - edge) / 2)
-  const top = Math.round((height - edge) / 2)
   for (let y = 0; y < edge; y += 1) {
     for (let x = 0; x < edge; x += 1) {
       const source = (y * edge + x) * 4
@@ -195,6 +204,42 @@ export function renderSplash(width, height) {
   }
 
   return data
+}
+
+/**
+ * A launch screen, at the size the device will draw it.
+ *
+ * Android paints `@drawable/splash` as the window background, so the bitmap is
+ * the whole screen rather than a logo over a background colour, and every
+ * density needs its own size. The mark is drawn on a canvas half the short edge
+ * wide — a third of the screen once the shield's own margin is taken off — which
+ * is the same art iOS's `Splash.imageset` carries.
+ */
+export function renderSplash(width, height) {
+  const edge = Math.round(Math.min(width, height) / 2)
+  return composeMark(width, height, {
+    edge,
+    left: Math.round((width - edge) / 2),
+    top: Math.round((height - edge) / 2)
+  })
+}
+
+/**
+ * Play's feature graphic, the banner above a store listing's screenshots.
+ *
+ * The same mark on the same background, at the size Play asks for: 1024 x 500,
+ * no transparency. It carries no text of its own because Play crops this banner
+ * to fit each placement and prints the app name and icon over it, so a line of
+ * copy here would be cut out of some placements and repeated in the rest.
+ */
+export function renderFeatureGraphic(width = 1024, height = 500) {
+  const edge = Math.round(height * 0.84)
+  return composeMark(width, height, {
+    edge,
+    left: Math.round((width - edge) / 2),
+    top: Math.round((height - edge) / 2),
+    glow: 0.22
+  })
 }
 
 // ------------------------------------------------------------------ PNG
